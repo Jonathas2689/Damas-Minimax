@@ -35,6 +35,7 @@ def gera_tabuleiro():
 
 def mostrar_tabuleiro(tabuleiro):
 
+    console = Console()
     tabela = Table(show_header=False, show_lines=True, box=None, padding=0)
 
     for i_linhaY,linhaY in enumerate(tabuleiro):
@@ -52,67 +53,69 @@ def ler_jogada():
 
     while True:
         y1=x1=y2=x2 = None
+
+        jogada = input("Digite a jogada: ").upper().strip()
+        
         try:
-            jogada = input("Digite a jogada: ").upper().strip()
             c1,c2 = jogada.split()
-            assert c1.isalnum() and c2.isalnum(), "Caracteres inválidos"
-            assert len(c1+c2) == 4, "Caracteres inesperados"   
+            if not len(c1) == len(c2) == 2: raise ValueError()
 
-            if c1[0] in colunas and int(c1[1]) in range(1,9):
-                x1,y1=c1
-
-            elif c1[1] in colunas and int(c1[0]) in range(1,9):
-                y1,x1=c1
-
-
-
-            if c2[0] in colunas and int(c2[1]) in range(1,9):
-                x2,y2=c2
+            for c in [c1,c2]:
+                if c[0] in colunas and int(c[1]) in range(1,9):
+                    if c is c1: x1,y1 = c 
+                    else: x2,y2 = c
                 
-            elif c2[1] in colunas and int(c2[0]) in range(1,9):
-                y2,x2=c2
+                elif c[1] in colunas and int(c[0]) in range(1,9):
+                    if c is c1: y1,x1=c 
+                    else: y2,x2 = c
 
-            return int(y1),x1,int(y2),x2
-
-        except (UnboundLocalError,TypeError,ValueError,AssertionError):
-            print("Coordenada inválida. Tente novamente")
+                else: raise ValueError()
+        
+        except ValueError: print("Coordenada inválida. Tente novamente"); continue
+        
+        return int(y1),x1,int(y2),x2
+        
 
 
 def validar_jogada(y1,x1,y2,x2):
 
-    jogada_valida = False
-
-    if all([ 0 <= i < 8 for i in [y1,x1,y2,x2]]):
-
+    try:
+        
         if tab[y2][x2][1] == " ":
             
             if tab[y1][x1][1] == P_J:
-                jogada_valida = y1-y2 == 1 and x2-x1 in (-1,1)
+                if not (y1-y2 == 1 and x2-x1 in (-1,1)): raise ValueError()
 
             elif tab[y1][x1][1] == D_J:
-                jogada_valida = abs(y1-y2)==abs(x1-x2)
+                if not abs(y1-y2)==abs(x1-x2): raise ValueError()
+            
+            else: raise ValueError()
+        else: raise ValueError()
 
-    return jogada_valida
+    except ValueError:
+        print("Jogada inválida. Tente novamente")
+        return False
+    return True
 
 def realizar_jogada(Coordenadas):
-
+    
     y1,x1,y2,x2 = Coordenadas
-    x1 = colunas.index(x1)
-    x2 = colunas.index(x2)
-    y1 = 8-y1
-    y2 = 8-y2
+    while True:
+        
+        x1 = colunas.index(x1)
+        x2 = colunas.index(x2)
+        y1 = 8-y1
+        y2 = 8-y2
 
-    if validar_jogada(y1,x1,y2,x2):
-        tab[y2][x2][1] = tab[y1][x1][1]
-        tab[y1][x1][1] = " "
-        mostrar_tabuleiro(tab)
-    else:
-        print(False)
+        if validar_jogada(y1,x1,y2,x2):
+            tab[y2][x2][1] = tab[y1][x1][1]
+            tab[y1][x1][1] = " "
+            mostrar_tabuleiro(tab)
+            break
+        else:
+            y1,x1,y2,x2 = ler_jogada(); continue
     
 
 tab = gera_tabuleiro()
-console = Console()
 mostrar_tabuleiro(tab)
 realizar_jogada(ler_jogada())
-#mostrar_tabuleiro(tab)
-
