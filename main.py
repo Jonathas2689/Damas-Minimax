@@ -1,6 +1,7 @@
 from rich import print
 from rich.table import Table
 from rich.console import Console
+import sys
 rodada = 1
 jogador_vez = "M" if rodada%2==0 else "J"
 tab = []
@@ -11,6 +12,9 @@ D_J = "[purple]●[/purple]"
 D_M = "[brown]●[/brown]"
 quant_pa = 12
 quant_pv = 12
+
+sinal = lambda x: (x>0) - (x<0)
+pecas_caminho = lambda y1,x1,y2,x2: [(y2-i*sinal(y2-y1),x2-i*sinal(x2-x1)) for i in range(min(abs(y2-y1),abs(x2-x1)))]
 
 def gera_tabuleiro():
 
@@ -55,18 +59,19 @@ def ler_jogada():
         y1=x1=y2=x2 = None
 
         jogada = input("Digite a jogada: ").upper().strip()
+        if jogada == "QUIT": sys.exit()
         
         try:
             c1,c2 = jogada.split()
             if not len(c1) == len(c2) == 2: raise ValueError()
 
-            for c in [c1,c2]:
+            for i,c in enumerate([c1,c2]):
                 if c[0] in colunas and int(c[1]) in range(1,9):
-                    if c is c1: x1,y1 = c 
+                    if i == 0: x1,y1 = c 
                     else: x2,y2 = c
                 
                 elif c[1] in colunas and int(c[0]) in range(1,9):
-                    if c is c1: y1,x1=c 
+                    if i == 0: y1,x1=c 
                     else: y2,x2 = c
 
                 else: raise ValueError()
@@ -81,16 +86,25 @@ def validar_jogada(y1,x1,y2,x2):
 
     try:
         
-        if tab[y2][x2][1] == " ":
+        if tab[y2][x2][1] != " " and tab[y1][x1][1] in (P_J,P_M): raise ValueError()
             
-            if tab[y1][x1][1] == P_J:
-                if not (y1-y2 == 1 and x2-x1 in (-1,1)): raise ValueError()
+        if tab[y1][x1][1] == P_J:
+            if not ((y1-y2 == 1 and abs(x2-x1) == 1) or 
+                    (abs(y1-y2) == 2 and abs(x2-x1) == 2 and 
+                     tab[y2-sinal(y2-y1)][x2-sinal(x2-x1)][1] in (P_M,D_M))
+                    ): raise ValueError()
 
-            elif tab[y1][x1][1] == D_J:
-                if not abs(y1-y2)==abs(x1-x2): raise ValueError()
-            
-            else: raise ValueError()
-        else: raise ValueError()
+        if tab[y1][x1][1] == P_M:
+            if not ((y1-y2 == -1 and abs(x2-x1) == 1) or 
+                    (abs(y1-y2) == 2 and abs(x2-x1) == 2 and 
+                        tab[y2-sinal(y2-y1)][x2-sinal(x2-x1)][1] in (P_J,D_J))
+                    ): raise ValueError()
+            # Verifica se a diferença no tabuleiro é de 1 ou 2, se for 2 tem que ter uma peça na direção oposta, caso contrario, ValueError.
+
+        elif tab[y1][x1][1] in (D_J,D_M):
+            if not (abs(y1-y2)==abs(x1-x2) and 
+                    all([tab[yi][xi][1] in (P_M,D_M," ") for yi,xi in pecas_caminho(y1,x1,y2,x2)])):
+                raise ValueError()
 
     except ValueError:
         print("Jogada inválida. Tente novamente")
@@ -101,17 +115,26 @@ def realizar_jogada(Coordenadas):
     
     y1,x1,y2,x2 = Coordenadas
     while True:
-        
+
         x1 = colunas.index(x1)
         x2 = colunas.index(x2)
         y1 = 8-y1
         y2 = 8-y2
+        Dir_X = sinal(x2-x1)
+        Dir_Y = sinal(y2-y1)
 
         if validar_jogada(y1,x1,y2,x2):
+          
+            if tab[y1][x1][1] in (D_J,D_M):
+                for yi,xi in pecas_caminho(y1,x1,y2,x2):
+                    tab[yi][xi][1] = " "
+
             tab[y2][x2][1] = tab[y1][x1][1]
             tab[y1][x1][1] = " "
+
             mostrar_tabuleiro(tab)
             break
+
         else:
             y1,x1,y2,x2 = ler_jogada(); continue
     
