@@ -7,13 +7,18 @@ tab = []
 colunas = ('A','B','C','D','E','F','G','H')
 P_J = "[blue]●[/blue]"
 P_M = "[red]●[/red]"
-D_J = "[purple]●[/purple]"
-D_M = "[brown]●[/brown]"
-quant_pA = 12
-quant_pV = 12
+D_J = "[bright_cyan]●[/bright_cyan]"
+D_M = "[orange_red1]●[/orange_red1]"
+quant_pA = [12] #São listas, pois a lista ocupa o mesmo espaço de memória quando definida igual a outra 
+quant_pV = [12]
 
 rodada = 1
-jogador_vez = (P_J,D_J) if rodada%2==0 else (P_M,D_M) 
+if rodada%2==0:
+    jogador_vez = (P_J,D_J)  
+    pecas_comer = quant_pV #Motivo da linha 12 exemplificado aqui
+else: 
+    jogador_vez = (P_M,D_M)
+    pecas_comer = quant_pA
 
 sinal = lambda x: (x>0) - (x<0)
 pecas_caminho = lambda y1,x1,y2,x2: [(y2-i*sinal(y2-y1),x2-i*sinal(x2-x1)) for i in range(min(abs(y2-y1),abs(x2-x1)))]
@@ -124,6 +129,7 @@ def validar_jogada(y1,x1,y2,x2):
 def realizar_jogada(Coordenadas):
 
     global rodada
+    global pecas_comer
     y1,x1,y2,x2 = Coordenadas
     while True:
 
@@ -136,25 +142,39 @@ def realizar_jogada(Coordenadas):
 
         if validar_jogada(y1,x1,y2,x2):
           
-            if tab[y1][x1][1] in jogador_vez[1]:
+            if tab[y1][x1][1] == jogador_vez[1]:
                 for yi,xi in pecas_caminho(y1,x1,y2,x2):
-                    tab[yi][xi][1] = " "
+                    if not tab[yi][xi][1] in (*jogador_vez," "):
+                        tab[yi][xi][1] = " "
+                        pecas_comer[0] -= 1
+
+            if tab[y1][x1][1] == jogador_vez[0]:
+                if not tab[y2-Dir_Y][x2-Dir_X][1] in (*jogador_vez," "):
+                    tab[y2-Dir_Y][x2-Dir_X][1] = " "
+                    pecas_comer[0] -= 1
+
+            if y2 == 7*(rodada%2!=0):
+                tab[y1][x1][1] = jogador_vez[1]
 
             tab[y2][x2][1] = tab[y1][x1][1]
             tab[y1][x1][1] = " "
-            tab[y2-Dir_Y][x2-Dir_X][1] = " " # Não há problema em deixar fora de condição.
-                                            #Só altera alguma coisa se o peão comer alguma peça
+                                            
             rodada+=1
             mostrar_tabuleiro(tab)
             break
 
         else:
             y1,x1,y2,x2 = ler_jogada(); continue
+
     
-
-
 tab = gera_tabuleiro()
 mostrar_tabuleiro(tab)
-while quant_pA != 0 and quant_pV != 0:
+while quant_pA[0] != 0 and quant_pV[0] != 0:
+    if rodada%2==0:
+        jogador_vez = (P_J,D_J)  
+        pecas_comer = quant_pV
+    else: 
+        jogador_vez = (P_M,D_M)
+        pecas_comer = quant_pA
+        
     realizar_jogada(ler_jogada())
-    jogador_vez = (P_J,D_J) if rodada%2==0 else (P_M,D_M)
